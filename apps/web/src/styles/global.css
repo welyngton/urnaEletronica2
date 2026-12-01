@@ -181,6 +181,24 @@ dialog.modal::backdrop { background: rgba(15, 25, 35, 0.55); }
 .tecla.desab { cursor: not-allowed; opacity: 0.85; }
 .tecla .topo { transition: transform 0.07s ease-out; }
 .tecla:active:not(.desab) .topo { transform: translateY(var(--curso, 10px)); transition-duration: 0.04s; }
+.lista-cand { margin: 22px auto 0; background: #f6f7f9; color: #1d2635; border-radius: 14px; padding: 14px 16px 16px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); font-family: Arial, Helvetica, sans-serif; }
+.lista-cand header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+.lista-cand h3 { margin: 0; font-size: 1.05rem; }
+.lista-cand header span { font-size: 0.8rem; color: #5b6b7f; }
+.lista-cand ul { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.lista-cand li { display: grid; grid-template-columns: 40px auto 1fr auto; align-items: center; gap: 12px; padding: 6px 10px; background: #fff; border: 1px solid #dfe4ea; border-radius: 10px; transition: opacity 0.15s, border-color 0.15s, background 0.15s; }
+.lista-cand li.apagado { opacity: 0.35; }
+.lista-cand li.combina { border-color: #4f8cff; background: #eef4ff; }
+.lista-cand li.exato { border-color: #2f9a47; background: #e9f8ee; box-shadow: 0 0 0 2px rgba(47, 154, 71, 0.25); }
+.lista-cand .foto { width: 40px; height: 40px; border-radius: 8px; background: #d9dde0; display: grid; place-items: center; font-weight: 700; color: #5b6b7f; overflow: hidden; }
+.lista-cand .foto img { width: 100%; height: 100%; object-fit: cover; }
+.lista-cand .numero { display: flex; gap: 3px; }
+.lista-cand .numero b { min-width: 24px; height: 32px; display: grid; place-items: center; border: 2px solid #222; border-radius: 4px; background: #fff; font-size: 1.15rem; }
+.lista-cand .numero b.ok { background: #4f8cff; color: #fff; border-color: #2c63c9; }
+.lista-cand .nome { font-weight: 700; display: flex; flex-direction: column; min-width: 0; }
+.lista-cand .nome small { font-weight: 400; color: #5b6b7f; }
+.lista-cand .partido { font-weight: 700; font-size: 0.85rem; background: #1d2635; color: #fff; padding: 3px 9px; border-radius: 999px; }
+.lista-cand.vazia p, .lista-cand .lista-vazia { margin: 0; color: #5b6b7f; font-size: 0.9rem; }
 .tela-urna { width: 100%; height: 100%; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f4f4ee; padding: 14px 24px; display: flex; flex-direction: column; }
 
 @media (max-width: 960px) {

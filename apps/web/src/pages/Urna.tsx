@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { ConsultaNumero, EstadoUrna, VotoEntrada } from "@urna/core";
+import type { CandidatoUrna, ConsultaNumero, EstadoUrna, VotoEntrada } from "@urna/core";
 import { api } from "../api";
 import { UrnaSvg, type TeclaUrna } from "../components/UrnaSvg";
 import { SeletorSecao, focoEmCampo, useSecaoTerminal, type SecaoAtiva } from "../components/terminal";
@@ -142,6 +142,62 @@ function TelaFim() {
   );
 }
 
+function iniciais(nome: string) {
+  return nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+}
+
+/** Lista de apoio abaixo da urna: candidatos do cargo em votação (destaca os que combinam com o número digitado). */
+function ListaCandidatos({ cargo, digitos, candidatos, votando }: { cargo?: { cargo: string; digitos: number; legenda: boolean }; digitos: string; candidatos: CandidatoUrna[]; votando: boolean }) {
+  if (!votando || !cargo) {
+    return (
+      <section className="lista-cand vazia" aria-live="polite">
+        <h3>Candidatos do voto atual</h3>
+        <p>A lista aparece aqui quando o mesário libera a urna para o eleitor.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="lista-cand" aria-live="polite">
+      <header>
+        <h3>Candidatos a {cargo.cargo}</h3>
+        <span>
+          Número de {cargo.digitos} dígitos{cargo.legenda ? " · só os 2 primeiros = voto de legenda" : ""}
+        </span>
+      </header>
+      {candidatos.length === 0 ? (
+        <p className="lista-vazia">Nenhum candidato cadastrado para este cargo (vale branco ou nulo).</p>
+      ) : (
+        <ul>
+          {candidatos.map((c) => {
+            const combina = digitos.length > 0 && c.numero.startsWith(digitos);
+            const apagado = digitos.length > 0 && !combina;
+            const exato = digitos.length === cargo.digitos && c.numero === digitos;
+            return (
+              <li key={c.numero} className={`${combina ? "combina" : ""} ${apagado ? "apagado" : ""} ${exato ? "exato" : ""}`}>
+                <span className="foto">{c.foto ? <img src={c.foto} alt="" /> : iniciais(c.nome)}</span>
+                <span className="numero">
+                  {c.numero.split("").map((d, i) => (
+                    <b key={i} className={i < digitos.length && combina ? "ok" : ""}>
+                      {d}
+                    </b>
+                  ))}
+                </span>
+                <span className="nome">
+                  {c.nome}
+                  {c.vice && <small>Vice: {c.vice}</small>}
+                </span>
+                <span className="partido" title={c.partidoNome}>
+                  {c.partidoSigla}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Lógica e tela da urna. `embutida` = sem cabeçalho (usado na tela de demonstração). */
 export function Urna({ secao, embutida }: { secao: SecaoAtiva | null; embutida?: boolean }) {
   const [estado, setEstado] = useState<EstadoUrna | null>(null);
@@ -199,6 +255,19 @@ export function Urna({ secao, embutida }: { secao: SecaoAtiva | null; embutida?:
 
   const cargoAtual = estado?.eleicao?.cargos[idx];
   const eleicaoId = estado?.eleicao?.id;
+  const [candidatos, setCandidatos] = useState<CandidatoUrna[]>([]);
+  const cargoNome = cargoAtual?.cargo;
+  useEffect(() => {
+    if (fase !== "votando" || !eleicaoId || !cargoNome) {
+      setCandidatos([]);
+      return;
+    }
+    let vivo = true;
+    api.candidatosDoCargo(eleicaoId, cargoNome).then((l) => vivo && setCandidatos(l)).catch(() => vivo && setCandidatos([]));
+    return () => {
+      vivo = false;
+    };
+  }, [fase, eleicaoId, cargoNome]);
 
   // consulta candidato/partido enquanto digita
   useEffect(() => {
@@ -303,6 +372,7 @@ export function Urna({ secao, embutida }: { secao: SecaoAtiva | null; embutida?:
   return (
     <div style={{ width: largura, margin: "0 auto" }}>
       <UrnaSvg tela={tela} habilitado={fase === "votando"} led={fase === "votando"} onTecla={aoTecla} />
+      <ListaCandidatos cargo={cargoAtual} digitos={digitos} candidatos={candidatos} votando={fase === "votando"} />
     </div>
   );
 }

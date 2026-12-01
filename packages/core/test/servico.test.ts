@@ -32,6 +32,9 @@ describe.each<Motor>(["node:sqlite", "sql.js"])("fluxo completo (%s)", (motor) =
     expect(pref.candidato?.nome).toContain("Marcos");
     expect(svc.consultarNumero(e.id, "Vereador", "11999").candidato).toBeNull();
     expect(svc.consultarNumero(e.id, "Vereador", "11999").partido?.sigla).toBe("PAC");
+    const lista = svc.candidatosDoCargo(e.id, "Prefeito");
+    expect(lista.length).toBeGreaterThan(0);
+    expect(lista.map((c) => c.numero)).toContain("11");
 
     svc.registrarVoto(lib, [
       { cargo: "Vereador", tipo: "CANDIDATO", numero: "11111" },

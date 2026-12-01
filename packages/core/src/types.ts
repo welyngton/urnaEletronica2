@@ -143,6 +143,14 @@ export interface ConsultaNumero {
   candidato: { nome: string; vice: string | null; partidoSigla: string; partidoNome: string; foto: string | null } | null;
   partido: { sigla: string; nome: string } | null;
 }
+export interface CandidatoUrna {
+  numero: string;
+  nome: string;
+  vice: string | null;
+  foto: string | null;
+  partidoSigla: string;
+  partidoNome: string;
+}
 export interface VotoEntrada {
   cargo: string;
   tipo: TipoVoto;
