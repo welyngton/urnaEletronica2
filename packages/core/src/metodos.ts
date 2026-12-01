@@ -51,6 +51,7 @@ export const METODOS = {
   // urna (dispositivo)
   estadoUrna: { perfil: "publico", escrita: false },
   consultarNumero: { perfil: "publico", escrita: false },
+  candidatosDoCargo: { perfil: "publico", escrita: false },
   registrarVoto: { perfil: "publico", escrita: true },
 } as const satisfies Record<string, { perfil: PerfilExigido; escrita: boolean }>;
 

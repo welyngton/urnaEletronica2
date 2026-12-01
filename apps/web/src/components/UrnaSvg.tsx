@@ -2,6 +2,38 @@ import type { ReactNode } from "react";
 
 export type TeclaUrna = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "BRANCO" | "CORRIGE" | "CONFIRMA";
 
+/** Braille: cada célula é a lista dos pontos (1-6) levantados. */
+type Celula = number[];
+const SINAL_NUMERAL: Celula = [3, 4, 5, 6];
+const LETRA: Record<string, Celula> = {
+  a: [1], b: [1, 2], c: [1, 4], d: [1, 4, 5], e: [1, 5], f: [1, 2, 4], g: [1, 2, 4, 5], i: [2, 4], m: [1, 3, 4], n: [1, 3, 4, 5], o: [1, 3, 5], r: [1, 2, 3, 5],
+};
+/** dígitos 1-9 e 0 usam as letras a-j */
+const BRAILLE_NUM: Record<string, Celula> = {
+  "1": [1], "2": [1, 2], "3": [1, 4], "4": [1, 4, 5], "5": [1, 5], "6": [1, 2, 4], "7": [1, 2, 4, 5], "8": [1, 2, 5], "9": [2, 4], "0": [2, 4, 5],
+};
+const palavra = (p: string): Celula[] => [...p.toLowerCase()].map((c) => LETRA[c] ?? []);
+
+function Braille({ x, y, celulas, cor, passo = 4.4, pitch = 10, r = 1.55 }: { x: number; y: number; celulas: Celula[]; cor: string; passo?: number; pitch?: number; r?: number }) {
+  return (
+    <g pointerEvents="none">
+      {celulas.flatMap((c, i) =>
+        c.map((d) => {
+          const cx = x + i * pitch + (d > 3 ? passo : 0);
+          const cy = y + ((d - 1) % 3) * passo;
+          return (
+            <g key={`${i}-${d}`}>
+              <circle cx={cx + 0.5} cy={cy + 0.8} r={r} fill="#000" opacity={0.4} />
+              <circle cx={cx} cy={cy} r={r} fill={cor} />
+              <circle cx={cx - 0.4} cy={cy - 0.5} r={r * 0.45} fill="#fff" opacity={0.55} />
+            </g>
+          );
+        }),
+      )}
+    </g>
+  );
+}
+
 interface TeclaProps {
   x: number;
   y: number;
@@ -10,27 +42,30 @@ interface TeclaProps {
   rotulo: string;
   tipo: "num" | "branco" | "corrige" | "confirma";
   desab?: boolean;
-  braille?: number;
+  /** barrinha tátil sob o braille (tecla 5) */
   marcador?: boolean;
   onPress(): void;
 }
 
 const ESTILO = {
-  num: { fill: "url(#gTeclaNum)", texto: "#f4f4f4", borda: "#050505", lateral: "#000" },
-  branco: { fill: "url(#gTeclaBranco)", texto: "#1a1a1a", borda: "#8d8d86", lateral: "#a9a9a1" },
-  corrige: { fill: "url(#gTeclaCorrige)", texto: "#2a1400", borda: "#a8570f", lateral: "#a8570f" },
-  confirma: { fill: "url(#gTeclaConfirma)", texto: "#04210f", borda: "#1c7a35", lateral: "#1c7a35" },
+  num: { fill: "url(#gTeclaNum)", texto: "#f4f4f4", borda: "#000", braille: "#e6e6e6" },
+  branco: { fill: "url(#gTeclaBranco)", texto: "#1a1a1a", borda: "#8d8d86", braille: "#4a4a46" },
+  corrige: { fill: "url(#gTeclaCorrige)", texto: "#2a1400", borda: "#a8570f", braille: "#6a3306" },
+  confirma: { fill: "url(#gTeclaConfirma)", texto: "#04210f", borda: "#1c7a35", braille: "#0b4220" },
 } as const;
 
 /** altura (em px do SVG) da lateral de cada tecla: quanto ela "afunda" ao ser apertada */
 const PROFUNDIDADE = { num: 12, branco: 11, corrige: 11, confirma: 14 } as const;
 
-function Tecla({ x, y, w, h, rotulo, tipo, desab, braille = 0, marcador, onPress }: TeclaProps) {
+function Tecla({ x, y, w, h, rotulo, tipo, desab, marcador, onPress }: TeclaProps) {
   const e = ESTILO[tipo];
-  const tam = tipo === "num" ? 26 : tipo === "confirma" ? 24 : 16;
+  const num = tipo === "num";
+  const tam = num ? 23 : tipo === "confirma" ? 23 : 15;
   const prof = PROFUNDIDADE[tipo];
   const disparar = () => !desab && onPress();
   const idLat = `gLat-${tipo}`;
+  const palavraCels = num ? [] : palavra(rotulo);
+  const larguraBraille = palavraCels.length * 10 - 10 + 4.4;
   return (
     <g
       className={`tecla ${desab ? "desab" : ""}`}
@@ -50,26 +85,35 @@ function Tecla({ x, y, w, h, rotulo, tipo, desab, braille = 0, marcador, onPress
         }
       }}
     >
-      {/* sombra projetada no painel */}
-      <rect x={x - 2} y={y + prof + 3} width={w + 4} height={h} rx={10} fill="#000" opacity={0.28} filter="url(#fSombraTecla)" />
+      {/* sombra projetada no painel (suave, para não se confundir com a tecla) */}
+      <rect x={x} y={y + prof + 4} width={w} height={h} rx={10} fill="#000" opacity={num ? 0.16 : 0.24} filter="url(#fSombraTecla)" />
       {/* corpo: lateral alta da tecla (visível enquanto não está apertada) */}
       <g className="corpo">
         <rect x={x} y={y + prof} width={w} height={h} rx={9} fill={`url(#${idLat})`} />
-        <rect x={x} y={y + prof} width={w} height={h} rx={9} fill="none" stroke="#000" strokeOpacity={0.55} strokeWidth={1.2} />
+        <rect x={x} y={y + prof} width={w} height={h} rx={9} fill="none" stroke={num ? "#000" : "#000"} strokeOpacity={0.6} strokeWidth={1.2} />
       </g>
       {/* topo: desce até o fundo ao apertar */}
       <g className="topo">
         <rect x={x} y={y} width={w} height={h} rx={9} fill={e.fill} stroke={e.borda} strokeWidth={1.4} />
-        <rect x={x + 3} y={y + 2} width={w - 6} height={Math.max(8, h * 0.36)} rx={6} fill="#fff" opacity={tipo === "num" ? 0.1 : 0.3} />
-        <rect x={x + 6} y={y + h - 4} width={w - 12} height={2} rx={1} fill="#000" opacity={0.18} />
-        <text x={x + w / 2} y={y + h / 2 + tam * 0.35 - (braille ? 3 : 0)} textAnchor="middle" fontSize={tam} fontWeight={700} fontFamily="Arial, Helvetica, sans-serif" fill={e.texto}>
-          {rotulo}
-        </text>
-        {marcador && <circle cx={x + w / 2} cy={y + h - 7} r={2.4} fill="#cfcfcf" />}
-        {braille > 0 &&
-          Array.from({ length: braille }).map((_, i) => (
-            <circle key={i} cx={x + w / 2 - ((braille - 1) * 6) / 2 + i * 6} cy={y + h - 6} r={1.8} fill={e.texto} opacity={0.75} />
-          ))}
+        {/* contorno claro no alto da tecla: separa a face da lateral/sombra */}
+        <rect x={x + 1.2} y={y + 1.2} width={w - 2.4} height={h - 2.4} rx={8} fill="none" stroke={num ? "url(#gRimNum)" : "#fff"} strokeOpacity={num ? 1 : 0.55} strokeWidth={num ? 1.6 : 1} />
+        <rect x={x + 5} y={y + 3} width={w - 10} height={Math.max(6, h * 0.28)} rx={5} fill="#fff" opacity={num ? 0.1 : 0.3} />
+        {num ? (
+          <>
+            <text x={x + 13} y={y + h / 2 + tam * 0.35} fontSize={tam} fontWeight={700} fontFamily="Arial, Helvetica, sans-serif" fill={e.texto}>
+              {rotulo}
+            </text>
+            <Braille x={x + 41} y={y + (h - 8.8) / 2} celulas={[SINAL_NUMERAL, BRAILLE_NUM[rotulo]]} cor={e.braille} passo={4.4} pitch={12} />
+            {marcador && <rect x={x + 39} y={y + h - 7} width={25} height={2} rx={1} fill={e.braille} />}
+          </>
+        ) : (
+          <>
+            <text x={x + w / 2} y={y + (tipo === "confirma" ? h / 2 - 2 : 14)} textAnchor="middle" fontSize={tam} fontWeight={800} fontFamily="Arial, Helvetica, sans-serif" fill={e.texto}>
+              {rotulo}
+            </text>
+            <Braille x={x + w / 2 - larguraBraille / 2} y={y + h - (tipo === "confirma" ? 24 : 15)} celulas={palavraCels} cor={e.braille} passo={4.2} pitch={10} r={1.5} />
+          </>
+        )}
       </g>
     </g>
   );
@@ -121,8 +165,8 @@ export function UrnaSvg({ tela, telaAtiva = true, habilitado = true, led = false
           <stop offset="1" stopColor="#0b0c0d" />
         </linearGradient>
         <linearGradient id="gTeclaNum" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4a4a4a" />
-          <stop offset="1" stopColor="#161616" />
+          <stop offset="0" stopColor="#585858" />
+          <stop offset="1" stopColor="#222" />
         </linearGradient>
         <linearGradient id="gTeclaBranco" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />
@@ -135,6 +179,11 @@ export function UrnaSvg({ tela, telaAtiva = true, habilitado = true, led = false
         <linearGradient id="gTeclaConfirma" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#6fd486" />
           <stop offset="1" stopColor="#2f9a47" />
+        </linearGradient>
+        <linearGradient id="gRimNum" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#bdbdbd" />
+          <stop offset="0.45" stopColor="#6e6e6e" />
+          <stop offset="1" stopColor="#2e2e2e" />
         </linearGradient>
         <linearGradient id="gLat-num" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2b2b2b" />
@@ -170,7 +219,8 @@ export function UrnaSvg({ tela, telaAtiva = true, habilitado = true, led = false
       {/* corpo */}
       <rect x={40} y={26} width={920} height={668} rx={40} fill="url(#gCorpo)" stroke="#b5b3ab" strokeWidth={2} />
       {/* face superior inclinada */}
-      <path d="M62 32h876a30 30 0 0 1 30 30v14H32V62a30 30 0 0 1 30-30z" fill="url(#gTopo)" opacity={0.95} />
+      <path d="M80 26h840a40 40 0 0 1 40 40v10H40V66a40 40 0 0 1 40-40z" fill="url(#gTopo)" />
+      <rect x={40} y={75} width={920} height={2} fill="#b5b3ab" opacity={0.7} />
       <rect x={40} y={440} width={920} height={3} fill="#b5b3ab" opacity={0.6} />
 
       {/* lacres (marcadores verde-azulados) */}
@@ -212,9 +262,9 @@ export function UrnaSvg({ tela, telaAtiva = true, habilitado = true, led = false
       <Tecla x={X0 + DX} y={Y0 + 3 * DY} w={84} h={38} rotulo="0" tipo="num" desab={d} onPress={press("0")} />
 
       {/* teclas de ação */}
-      <Tecla x={668} y={454} w={150} h={30} rotulo="BRANCO" tipo="branco" desab={d} braille={1} onPress={press("BRANCO")} />
-      <Tecla x={668} y={500} w={150} h={34} rotulo="CORRIGE" tipo="corrige" desab={d} braille={2} onPress={press("CORRIGE")} />
-      <Tecla x={668} y={552} w={150} h={104} rotulo="CONFIRMA" tipo="confirma" desab={d} braille={3} onPress={press("CONFIRMA")} />
+      <Tecla x={668} y={452} w={150} h={38} rotulo="BRANCO" tipo="branco" desab={d} onPress={press("BRANCO")} />
+      <Tecla x={668} y={510} w={150} h={42} rotulo="CORRIGE" tipo="corrige" desab={d} onPress={press("CORRIGE")} />
+      <Tecla x={668} y={572} w={150} h={92} rotulo="CONFIRMA" tipo="confirma" desab={d} onPress={press("CONFIRMA")} />
 
       {/* grade de som */}
       {Array.from({ length: 17 }).map((_, i) => (

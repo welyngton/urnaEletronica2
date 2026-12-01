@@ -8,7 +8,7 @@ import { erro } from "./erros";
 import { presetPorChave } from "./presets";
 import { gerarTitulo, normalizarTitulo, tituloComFormato } from "./titulo";
 import type {
-  Apuracao, Boletim, Candidato, CandidatoInput, Coligacao, ConsultaNumero, Eleicao, EleicaoCargo, EleicaoInput, Eleitor,
+  Apuracao, Boletim, Candidato, CandidatoInput, CandidatoUrna, Coligacao, ConsultaNumero, Eleicao, EleicaoCargo, EleicaoInput, Eleitor,
   EleitorInput, EstadoMesario, EstadoUrna, EventoSistema, FiltroCandidato, FiltroEleitor, Partido, ResultadoCargo,
   ResultadoIdentificacao, ResumoGeral, Secao, UsuarioInput, UsuarioPublico, VotoEntrada,
 } from "./types";
@@ -551,6 +551,15 @@ export class UrnaService {
       if (c) candidato = { nome: c.nome, vice: c.vice, partidoSigla: c.sigla, partidoNome: c.partido, foto: c.foto };
     }
     return { candidato, partido: partido ? { sigla: partido.sigla, nome: partido.nome } : null };
+  }
+
+  /** Lista (pública) dos candidatos de um cargo em eleição ATIVA, para a tela de apoio ao eleitor. */
+  candidatosDoCargo(eleicaoId: number, cargo: string): CandidatoUrna[] {
+    const e = this.db.get<any>("SELECT status FROM eleicao WHERE id = ?", [eleicaoId]);
+    if (!e || e.status !== "ATIVA") return [];
+    return this.db
+      .all("SELECT c.numero, c.nome, c.vice, c.foto, p.sigla, p.nome partido FROM candidato c JOIN partido p ON p.numero = c.partido_numero WHERE c.eleicao_id=? AND c.cargo=? ORDER BY c.numero", [eleicaoId, cargo])
+      .map((c: any) => ({ numero: c.numero, nome: c.nome, vice: c.vice, foto: c.foto, partidoSigla: c.sigla, partidoNome: c.partido }));
   }
 
   registrarVoto(liberacaoId: string, votos: VotoEntrada[]): { ok: true } {
