@@ -118,10 +118,23 @@ dialog.modal::backdrop { background: rgba(15, 25, 35, 0.55); }
 .faixa-modo { background: #fff4d6; color: #6b4b00; text-align: center; font-size: 0.82rem; padding: 6px 12px; border-bottom: 1px solid #f0dca0; }
 .home { max-width: 1040px; margin: 0 auto; padding: 40px 20px 60px; }
 .home h1 { font-size: 2rem; }
-.home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 28px 0; }
+.home-cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 28px 0; }
+.home-cards .home-card { grid-column: span 2; }
+.home-cards .home-card.larga { grid-column: span 6; }
+.home-cards .larga .mini-par { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 760px; margin: 0 auto 4px; width: 100%; }
+@media (max-width: 760px) { .home-cards .home-card, .home-cards .home-card.larga { grid-column: span 6; } }
 .home-card { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 20px; text-decoration: none; color: inherit; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 8px; transition: transform 0.12s, border-color 0.12s; }
 .home-card:hover { transform: translateY(-2px); border-color: var(--primaria); }
-.home-card .icone { font-size: 2rem; }
+.mini-disp { display: block; }
+.mini-disp svg { width: 100%; height: auto; }
+.mini-disp .svg-urna, .mini-disp .svg-admin-mini { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25)); pointer-events: none; }
+.svg-admin-mini { width: 100%; height: auto; display: block; }
+.mini-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.home-card .mini-disp, .home-card .mini-par { overflow: hidden; background: #1d2635; border-radius: 10px; padding: 12px; margin-bottom: 4px; }
+.home-card .mini-par .mini-disp { padding: 0; margin: 0; background: none; }
+.home-card { min-width: 0; }
+.home-card > .mini-disp, .home-card > .mini-par { width: 100%; box-sizing: border-box; align-self: stretch; flex: none; }
+.mini-par > .mini-disp { width: 100%; min-width: 0; }
 .home-card h2 { font-size: 1.2rem; }
 .home-card p { margin: 0; color: var(--suave); font-size: 0.9rem; }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
@@ -164,10 +177,10 @@ dialog.modal::backdrop { background: rgba(15, 25, 35, 0.55); }
 .rotulo-dispositivo { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: #8fa3b8; margin-bottom: 6px; }
 .svg-urna { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45)); user-select: none; -webkit-user-select: none; }
 .tecla { cursor: pointer; outline: none; }
-.tecla:focus-visible rect.corpo { stroke: #7aa7f0; stroke-width: 4; }
+.tecla:focus-visible .corpo rect:last-child { stroke: #7aa7f0; stroke-opacity: 1; stroke-width: 4; }
 .tecla.desab { cursor: not-allowed; opacity: 0.85; }
-.tecla .topo { transition: transform 0.05s; }
-.tecla:active:not(.desab) .topo { transform: translateY(3px); }
+.tecla .topo { transition: transform 0.07s ease-out; }
+.tecla:active:not(.desab) .topo { transform: translateY(var(--curso, 10px)); transition-duration: 0.04s; }
 .tela-urna { width: 100%; height: 100%; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f4f4ee; padding: 14px 24px; display: flex; flex-direction: column; }
 
 @media (max-width: 960px) {
